@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eş Anlamlı Kelimeler Testi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #333;
+            background-image: url('https://www.transparenttextures.com/patterns/wood-pattern.png');
+        }
+        .chalkboard {
+            background-color: #2c4c3b; /* Koyu yeşil tebeşir tahtası rengi */
+            background-image: url('https://www.transparenttextures.com/patterns/subtle-grunge.png');
+            border: 10px solid #8B4513; /* Ahşap çerçeve */
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5), inset 0 0 15px rgba(0,0,0,0.6);
+            color: white;
+            text-shadow: 1px 1px 1px rgba(0,0,0,0.4);
+        }
+        .chalk-text {
+             text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        .option-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 10px rgba(0,0,0,0.3);
+        }
+        .option-btn:active {
+            transform: translateY(1px);
+        }
+        .correct {
+            background-color: #28a745 !important;
+            border-color: #28a745 !important;
+            color: white !important;
+            transform: scale(1.05);
+        }
+        .wrong {
+            background-color: #dc3545 !important;
+            border-color: #dc3545 !important;
+            color: white !important;
+            opacity: 0.7;
+        }
+        .star {
+            color: #d1d5db; /* Gri renk */
+            transition: color 0.5s;
+        }
+        .star.filled {
+            color: #f59e0b; /* Altın sarısı */
+        }
+        .heart {
+            color: #ef4444;
+            font-size: 2rem;
+            text-shadow: 0 0 5px rgba(255,0,0,0.5);
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .heart.lost {
+            transform: scale(0);
+            opacity: 0;
+        }
+        .feedback {
+            font-size: 1.5rem;
+            font-weight: bold;
+            height: 40px;
+            transition: opacity 0.3s;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="quiz-container" class="chalkboard w-full max-w-2xl mx-auto p-6 sm:p-8 rounded-2xl">
+        
+        <!-- Başlangıç Ekranı -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-3xl sm:text-4xl font-bold mb-4 chalk-text">Eş Anlamlı Kelimeler Testine Hoş Geldin!</h1>
+            <p class="mb-8 text-lg text-gray-200">Bilgini test etmeye hazır mısın? 4 yanlış yapma hakkın var. Bol şans!</p>
+            <button id="start-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg text-xl shadow-lg transition-transform transform hover:scale-105">
+                Teste Başla
+            </button>
+        </div>
+
+        <!-- Test Ekranı -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-4">
+                <div id="question-counter" class="text-lg font-bold">Soru 1/12</div>
+                <div id="lives" class="flex space-x-1">
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                    <span class="heart">❤️</span>
+                </div>
+            </div>
+            <div id="question-text" class="text-xl sm:text-2xl font-bold mb-6 min-h-[100px] flex items-center justify-center text-center chalk-text"></div>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Seçenekler buraya gelecek -->
+            </div>
+            <div id="feedback" class="feedback text-center mt-6"></div>
+        </div>
+
+        <!-- Sonuç Ekranı -->
+        <div id="result-screen" class="hidden text-center">
+            <h2 class="text-3xl sm:text-4xl font-bold mb-4 chalk-text">Test Bitti!</h2>
+            <p class="text-xl mb-6">Skorun: <span id="score" class="font-bold"></span></p>
+            <div id="stars" class="flex justify-center text-5xl mb-8">
+                <span class="star">★</span>
+                <span class="star">★</span>
+                <span class="star">★</span>
+            </div>
+            <p id="result-message" class="text-lg mb-8"></p>
+            <button id="restart-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg text-xl shadow-lg transition-transform transform hover:scale-105">
+                Yeniden Başla
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- SORULAR ---
+        const questions = [
+            { question: '"Kaç adet soru çözdün?" cümlesindeki "soru" sözcüğünün eş anlamlısı hangisidir?', options: ['Cevap', 'Sual', 'Tane'], answer: 'Sual' },
+            { question: 'Aşağıdaki sözcük çiftlerinden hangisi anlam ilişkisi yönünden diğerlerinden farklıdır?', options: ['Doktor - hekim', 'Büyük - küçük', 'Az - çok'], answer: 'Doktor - hekim' },
+            { question: '"Misafir" sözcüğünün eş anlamı aşağıdakilerden hangisidir?', options: ['Arkadaş', 'Komşu', 'Konuk'], answer: 'Konuk' },
+            { question: '"Süratli" sözcüğünün eş anlamı aşağıdaki cümlelerin hangisinde kullanılmıştır?', options: ['Yavaş adımlarla ilerliyordu.', 'Sessizce oturuyordu.', 'Araba çok hızlı geçti.'], answer: 'Araba çok hızlı geçti.' },
+            { question: 'Aşağıdaki renklerden hangisinin adının eş anlamlısı vardır?', options: ['Siyah', 'Mavi', 'Sarı'], answer: 'Siyah' },
+            { question: 'Aşağıdaki sözcüklerden hangisinin eş anlamı yoktur?', options: ['Anı', 'Yaz', 'Vazife'], answer: 'Yaz' },
+            { question: '"Ulus", "Kafa", "Ev", "Baş", "Millet" sözcüklerinden eş anlamlı olanlar eşleştirilirse hangisi dışarıda kalır?', options: ['Ev', 'Ulus', 'Kafa'], answer: 'Ev' },
+            { question: '"Tanık" sözcüğünün eş anlamı nedir?', options: ['Kişi', 'Birey', 'Şahit'], answer: 'Şahit' },
+            { question: '"İhtiyar" sözcüğünün eş anlamı hangisidir?', options: ['Yoksul', 'Yaşlı', 'Zayıf'], answer: 'Yaşlı' },
+            { question: 'Aşağıdaki cümlelerde altı çizili olan sözcüklerden hangisinin eş anlamlısı yoktur?', options: ['<u>Taze</u> elma aldım.', '<u>Güllerin</u> hepsini dağıttı.', '<u>İmtihana</u> geç kalmış.'], answer: '<u>Güllerin</u> hepsini dağıttı.' },
+            { question: '"Öğrenci" sözcüğü ile ilgili aşağıdakilerden hangisi söylenemez?', options: ['Ünlü harf ile bitmiştir.', '7 harften oluşmuştur.', 'Eş anlamı yoktur.'], answer: 'Eş anlamı yoktur.' },
+            { question: 'Aşağıdaki sözcüklerden hangisinin eş anlamı yoktur?', options: ['Kötü', 'Barış', 'İlave'], answer: 'Kötü' }
+        ];
+
+        // --- ELEMENTLER ---
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+
+        const questionCounter = document.getElementById('question-counter');
+        const livesContainer = document.getElementById('lives');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedback = document.getElementById('feedback');
+
+        const scoreEl = document.getElementById('score');
+        const starsContainer = document.getElementById('stars');
+        const resultMessage = document.getElementById('result-message');
+
+        // --- DEĞİŞKENLER ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let lives = 4;
+        const optionColors = ['bg-red-500', 'bg-yellow-500', 'bg-purple-500'];
+
+        // --- FONKSİYONLAR ---
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            lives = 4;
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            updateLivesDisplay();
+            showQuestion();
+        }
+
+        function showQuestion() {
+            resetState();
+            if (currentQuestionIndex >= questions.length || lives <= 0) {
+                showResults();
+                return;
+            }
+            
+            const currentQuestion = questions[currentQuestionIndex];
+            questionCounter.innerText = `Soru ${currentQuestionIndex + 1}/${questions.length}`;
+            questionText.innerText = currentQuestion.question;
+
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerHTML = option; // innerHTML kullanarak <u> etiketini render et
+                button.classList.add('option-btn', 'text-white', 'font-bold', 'py-4', 'px-4', 'rounded-lg', 'text-lg', 'w-full', 'text-left', 'md:text-center');
+                button.classList.add(optionColors[index % optionColors.length]);
+                button.addEventListener('click', selectAnswer);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function resetState() {
+            feedback.innerText = '';
+            feedback.classList.remove('text-green-400', 'text-red-400');
+            while (optionsContainer.firstChild) {
+                optionsContainer.removeChild(optionsContainer.firstChild);
+            }
+        }
+
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const isCorrect = selectedBtn.innerHTML === questions[currentQuestionIndex].answer;
+
+            Array.from(optionsContainer.children).forEach(button => {
+                button.disabled = true; // Diğer butonları pasif yap
+                if (button.innerHTML === questions[currentQuestionIndex].answer) {
+                    button.classList.add('correct');
+                } else {
+                    button.classList.add('wrong');
+                }
+            });
+
+            if (isCorrect) {
+                score++;
+                feedback.innerText = 'Doğru!';
+                feedback.classList.add('text-green-400');
+            } else {
+                lives--;
+                feedback.innerText = 'Yanlış!';
+                feedback.classList.add('text-red-400');
+                updateLivesDisplay();
+            }
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                showQuestion();
+            }, 1500); // 1.5 saniye sonra otomatik geçiş
+        }
+
+        function updateLivesDisplay() {
+            const heartElements = livesContainer.querySelectorAll('.heart');
+            heartElements.forEach((heart, index) => {
+                if (index >= lives) {
+                    heart.classList.add('lost');
+                } else {
+                    heart.classList.remove('lost');
+                }
+            });
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            scoreEl.innerText = `${score} / ${questions.length}`;
+
+            const percentage = (score / questions.length) * 100;
+            const stars = starsContainer.querySelectorAll('.star');
+            let filledStars = 0;
+
+            if (percentage >= 80) {
+                filledStars = 3;
+                resultMessage.innerText = "Harika iş çıkardın! Sen bir eş anlamlı kelimeler uzmanısın!";
+            } else if (percentage >= 50) {
+                filledStars = 2;
+                resultMessage.innerText = "Çok iyi! Biraz daha pratikle mükemmel olabilirsin.";
+            } else if (percentage > 0) {
+                filledStars = 1;
+                resultMessage.innerText = "İyi deneme! Tekrar deneyerek daha iyisini yapabilirsin.";
+            } else {
+                filledStars = 0;
+                resultMessage.innerText = "Pes etme! Tekrar deneyerek kelime hazineni geliştirebilirsin.";
+            }
+            
+            stars.forEach((star, index) => {
+                setTimeout(() => {
+                    if (index < filledStars) {
+                        star.classList.add('filled');
+                    } else {
+                        star.classList.remove('filled');
+                    }
+                }, (index + 1) * 300);
+            });
+        }
+
+        // --- OLAY DİNLEYİCİLER ---
+        startBtn.addEventListener('click', startQuiz);
+        restartBtn.addEventListener('click', () => {
+             // Yıldızları ve canları sıfırla
+            starsContainer.querySelectorAll('.star').forEach(s => s.classList.remove('filled'));
+            livesContainer.querySelectorAll('.heart').forEach(h => h.classList.remove('lost'));
+            startQuiz();
+        });
+    </script>
+</body>
+</html>
